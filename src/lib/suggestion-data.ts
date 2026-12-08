@@ -1,11 +1,12 @@
 import { VoteValue } from "../../generated/client/client";
 import { getPrismaClient } from "./prisma";
-import { rankSuggestions } from "./suggestions";
 import { getCurrentVoterKey } from "./visitor";
 
 export type SuggestionCardData = {
   id: string;
   text: string;
+  createdAt: Date;
+  productUrl: string | null;
   upvotes: number;
   downvotes: number;
   score: number;
@@ -16,13 +17,15 @@ export async function getSuggestions(): Promise<SuggestionCardData[]> {
   const prisma = getPrismaClient();
   const voterKey = await getCurrentVoterKey();
   const suggestions = await prisma.suggestion.findMany({
+    where: { isActive: true },
     select: {
       id: true,
       text: true,
+      productUrl: true,
       createdAt: true,
     },
     orderBy: {
-      createdAt: "desc",
+      createdAt: "asc",
     },
   });
 
@@ -82,32 +85,20 @@ export async function getSuggestions(): Promise<SuggestionCardData[]> {
     ownVotes.map((vote) => [vote.suggestionId, vote.value]),
   );
 
-  const rankedSuggestions = rankSuggestions(
-    suggestions.map((suggestion) => {
-      const counts = totalsBySuggestion.get(suggestion.id) ?? {
-        upvotes: 0,
-        downvotes: 0,
-      };
+  return suggestions.map((suggestion) => {
+    const counts = totalsBySuggestion.get(suggestion.id) ?? {
+      upvotes: 0,
+      downvotes: 0,
+    };
 
-      return {
-        id: suggestion.id,
-        text: suggestion.text,
-        ...counts,
-        score: counts.upvotes - counts.downvotes,
-        currentVote: ownVoteBySuggestion.get(suggestion.id) ?? null,
-        createdAt: suggestion.createdAt,
-      };
-    }),
-  );
-
-  return rankedSuggestions.map(
-    ({ id, text, upvotes, downvotes, score, currentVote }) => ({
-      id,
-      text,
-      upvotes,
-      downvotes,
-      score,
-      currentVote,
-    }),
-  );
+    return {
+      id: suggestion.id,
+      text: suggestion.text,
+      productUrl: suggestion.productUrl,
+      ...counts,
+      score: counts.upvotes - counts.downvotes,
+      currentVote: ownVoteBySuggestion.get(suggestion.id) ?? null,
+      createdAt: suggestion.createdAt,
+    };
+  });
 }

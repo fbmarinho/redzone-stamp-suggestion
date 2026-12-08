@@ -1,8 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { submitSuggestion, type SuggestionActionState } from "@/app/actions";
-import { SUGGESTION_MAX_LENGTH, SUGGESTION_MIN_LENGTH } from "@/lib/suggestions";
+import {
+  CONTACT_VALUE_MAX_LENGTH,
+  PHONE_MAX_LENGTH,
+  SUBMITTER_NAME_MAX_LENGTH,
+  SUGGESTION_MAX_LENGTH,
+  SUGGESTION_MIN_LENGTH,
+  type SubmitterContactMethod,
+} from "@/lib/suggestions";
 
 const initialState: SuggestionActionState = {
   status: "idle",
@@ -14,6 +21,8 @@ export function SuggestionForm() {
     submitSuggestion,
     initialState,
   );
+  const [contactMethod, setContactMethod] =
+    useState<SubmitterContactMethod>("EMAIL");
   const feedbackRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -28,6 +37,68 @@ export function SuggestionForm() {
       aria-labelledby="submission-title"
       className="suggestion-form"
     >
+      <label htmlFor="submitter-name">Seu nome</label>
+      <input
+        aria-describedby="submitter-hint"
+        autoComplete="name"
+        id="submitter-name"
+        maxLength={SUBMITTER_NAME_MAX_LENGTH}
+        name="name"
+        required
+        type="text"
+      />
+      <p className="field-hint" id="submitter-hint">
+        Seu nome e contato são privados e não aparecem no painel de votação.
+      </p>
+      <fieldset className="contact-method-options">
+        <legend>Como prefere ser contatado?</legend>
+        <label className="contact-method-option" htmlFor="contact-email">
+          <input
+            checked={contactMethod === "EMAIL"}
+            id="contact-email"
+            name="contactMethod"
+            onChange={() => setContactMethod("EMAIL")}
+            required
+            type="radio"
+            value="EMAIL"
+          />
+          E-mail
+        </label>
+        <label className="contact-method-option" htmlFor="contact-phone">
+          <input
+            checked={contactMethod === "PHONE"}
+            id="contact-phone"
+            name="contactMethod"
+            onChange={() => setContactMethod("PHONE")}
+            required
+            type="radio"
+            value="PHONE"
+          />
+          Telefone
+        </label>
+      </fieldset>
+      <label htmlFor="contact-value">
+        {contactMethod === "EMAIL" ? "Seu e-mail" : "Seu telefone"}
+      </label>
+      <p className="field-hint" id="contact-hint">
+        Usaremos esse contato somente se sua frase for escolhida para produção.
+      </p>
+      <input
+        aria-describedby="submitter-hint contact-hint"
+        autoCapitalize="none"
+        autoComplete={contactMethod === "EMAIL" ? "email" : "tel"}
+        autoCorrect="off"
+        id="contact-value"
+        maxLength={
+          contactMethod === "EMAIL"
+            ? CONTACT_VALUE_MAX_LENGTH
+            : PHONE_MAX_LENGTH
+        }
+        name="contactValue"
+        required
+        spellCheck={false}
+        type={contactMethod === "EMAIL" ? "email" : "tel"}
+      />
       <label htmlFor="suggestion-text">Sua frase</label>
       <p className="field-hint" id="suggestion-hint">
         Uma ideia original, com até {SUGGESTION_MAX_LENGTH} caracteres.

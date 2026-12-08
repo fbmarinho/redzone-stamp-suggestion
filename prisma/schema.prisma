@@ -12,13 +12,31 @@ enum VoteValue {
   DOWN
 }
 
+enum ContactMethod {
+  EMAIL
+  PHONE
+}
+
 model Suggestion {
-  id        String   @id @default(uuid()) @db.Uuid
-  text      String   @db.VarChar(180)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  votes     Vote[]
+  id         String             @id @default(uuid()) @db.Uuid
+  text       String             @db.VarChar(180)
+  isActive   Boolean            @default(true)
+  productUrl String?            @db.VarChar(2048)
+  createdAt  DateTime           @default(now()) @db.Timestamptz(3)
+  votes      Vote[]
+  contact    SuggestionContact?
 
   @@index([createdAt])
+}
+
+model SuggestionContact {
+  id           String        @id @default(uuid()) @db.Uuid
+  suggestionId String        @unique @db.Uuid
+  name         String        @db.VarChar(100)
+  method       ContactMethod
+  value        String        @db.VarChar(254)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  suggestion   Suggestion    @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
 }
 
 model Vote {

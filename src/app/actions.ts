@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { VoteValue } from "../../generated/client/client";
+import { ContactMethod, VoteValue } from "../../generated/client/client";
 import { getPrismaClient } from "@/lib/prisma";
 import {
   parseVoteChoice,
+  SUGGESTION_ID_PATTERN,
+  validateSubmitterContact,
   validateSuggestion,
 } from "@/lib/suggestions";
 import { getOrCreateVoterKey } from "@/lib/visitor";
@@ -18,9 +20,6 @@ export type VoteActionState = {
   status: "idle" | "success" | "error";
   message: string;
 };
-
-const SUGGESTION_ID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function submitSuggestion(
   _previousState: SuggestionActionState,
@@ -41,11 +40,32 @@ export async function submitSuggestion(
     return { status: "error", message: validation.message };
   }
 
+  const contactValidation = validateSubmitterContact(
+    formData.get("name"),
+    formData.get("contactMethod"),
+    formData.get("contactValue"),
+  );
+
+  if (!contactValidation.ok) {
+    return { status: "error", message: contactValidation.message };
+  }
+
   const prisma = getPrismaClient();
   await prisma.suggestion.create({
     data: {
       text: validation.text,
+      contact: {
+        create: {
+          name: contactValidation.name,
+          method:
+            contactValidation.method === "EMAIL"
+              ? ContactMethod.EMAIL
+              : ContactMethod.PHONE,
+          value: contactValidation.value,
+        },
+      },
     },
+    select: { id: true },
   });
 
   revalidatePath("/");
@@ -75,6 +95,18 @@ export async function voteOnSuggestion(
   }
 
   const prisma = getPrismaClient();
+  const suggestion = await prisma.suggestion.findFirst({
+    where: { id: suggestionId, isActive: true },
+    select: { id: true },
+  });
+
+  if (!suggestion) {
+    return {
+      status: "error",
+      message: "Essa ideia não está mais disponível para votação.",
+    };
+  }
+
   const voterKey = await getOrCreateVoterKey();
   const value = voteChoice === "UP" ? VoteValue.UP : VoteValue.DOWN;
 
