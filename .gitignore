@@ -39,6 +39,7 @@ build/Release
 
 # Dependency directories
 node_modules/
+generated/
 jspm_packages/
 
 # Snowpack dependency directory (https://snowpack.dev/)
@@ -157,4 +158,8 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 # Github Agentic
-.github
+.github/*
+!.github/
+!.github/agents/
+.github/agents/*
+!.github/agents/*.agent.md

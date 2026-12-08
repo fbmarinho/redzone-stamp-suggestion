@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum VoteValue {
+  UP
+  DOWN
+}
+
+model Suggestion {
+  id        String   @id @default(uuid()) @db.Uuid
+  text      String   @db.VarChar(180)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  votes     Vote[]
+
+  @@index([createdAt])
+}
+
+model Vote {
+  id           String     @id @default(uuid()) @db.Uuid
+  suggestionId String     @db.Uuid
+  voterKey     String     @db.Char(64)
+  value        VoteValue
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  suggestion   Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+
+  @@unique([suggestionId, voterKey])
+  @@index([suggestionId, value])
+}
